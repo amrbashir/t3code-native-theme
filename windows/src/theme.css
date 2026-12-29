@@ -230,6 +230,11 @@
   /* Shared values and recipes */
   --w-radius: 4px;
   --w-radius-overlay: 8px;
+  --w-settings-gap: 2px;
+  --w-settings-inset: 24px;
+  --w-settings-row-height: 68px;
+  /* An opaque equivalent for the clients table's frozen column. */
+  --w-settings-sticky-surface: linear-gradient(var(--w-card-fill), var(--w-card-fill)), var(--app-theme-canvas, var(--w-base));
   --w-fade: 83ms linear;
   --w-accent-hover: color-mix(in srgb, var(--w-accent) 90%, transparent);
   --w-accent-pressed: color-mix(in srgb, var(--w-accent) 80%, transparent);
@@ -1841,9 +1846,238 @@ div:has(> .settings-slider) > output {
   background: var(--w-card-fill) !important;
   border: 1px solid var(--w-card-stroke) !important;
   box-shadow: none !important;
+}
 
-  & [data-slot="settings-row"] + [data-slot="settings-row"] {
-    border-top-color: var(--w-divider) !important;
+/* [fragile] SettingsGroup does not expose its variant as a data attribute.
+   Plain groups arrange other cards; painting them adds a second translucent fill. */
+[data-slot="settings-group"][class~="space-y-1"] {
+  background: transparent !important;
+  border: 0 !important;
+}
+
+/* Settings uses joined cards with a 2px reveal of the page between rows.
+   Only the outside corners are rounded. Keep overflow visible for controls and focus rings.
+   [fragile] Project choices have no slot; the visibility utility and choice wrapper
+   identify SettingsScopeNotice's rows without depending on translated labels. */
+[data-slot="settings-group"]:has(> [data-slot="settings-row"], > button[class~="[content-visibility:auto]"], > [class~="group/choice"]) {
+  background: transparent !important;
+
+  & > * + * {
+    margin-block-start: var(--w-settings-gap) !important;
+    border-top: 0 !important;
+  }
+
+  & > :is([data-slot="settings-row"], button, [class~="group/choice"]) {
+    background: var(--w-card-fill) !important;
+    border-radius: 0 !important;
+
+    &:first-child {
+      border-start-start-radius: var(--w-radius-overlay) !important;
+      border-start-end-radius: var(--w-radius-overlay) !important;
+    }
+
+    &:last-child {
+      border-end-start-radius: var(--w-radius-overlay) !important;
+      border-end-end-radius: var(--w-radius-overlay) !important;
+    }
+  }
+}
+
+[data-slot="settings-row"] {
+  box-sizing: border-box !important;
+  min-height: var(--w-settings-row-height) !important;
+  padding: 16px var(--w-settings-inset) !important;
+
+  & h3 {
+    font-weight: 400 !important;
+  }
+}
+
+/* [fragile] ProviderSettingsPanel's master/detail group and its navigation wrapper.
+   The pane has no card fill: only the actual setting rows should receive one. */
+[data-slot="settings-group"]:has(> [data-provider-detail]) {
+  background: transparent !important;
+  border-color: var(--w-layer-stroke) !important;
+
+  & > :has(nav) {
+    background: var(--w-ctrl-alt-fill) !important;
+    border-color: var(--w-layer-stroke) !important;
+  }
+
+  & nav > button {
+    position: relative;
+    min-height: 56px !important;
+    border-radius: var(--w-radius) !important;
+    background: transparent !important;
+
+    &:hover {
+      background: var(--w-subtle-hover) !important;
+    }
+
+    &:active {
+      background: var(--w-subtle-pressed) !important;
+    }
+
+    &[aria-current="true"] {
+      background: var(--w-subtle-hover) !important;
+
+      &::before {
+        content: "";
+        position: absolute;
+        inset-inline-start: 0;
+        top: 50%;
+        width: 3px;
+        height: 20px;
+        margin-top: -10px;
+        border-radius: 2px;
+        background: var(--w-accent);
+      }
+    }
+  }
+}
+
+[data-provider-detail] {
+  padding-inline: 16px !important;
+}
+
+/* Project choices = Settings navigation rows: icon, two-line label, chevron.
+   [fragile] SettingsScopeNotice row wrappers and label layout. */
+[data-slot="settings-group"]:has(> button[class~="[content-visibility:auto]"], > [class~="group/choice"]) {
+  & > button,
+  & > [class~="group/choice"] > button {
+    min-height: var(--w-settings-row-height) !important;
+    contain-intrinsic-block-size: auto var(--w-settings-row-height) !important;
+    padding: 16px var(--w-settings-inset) !important;
+    gap: 16px !important;
+
+    & > :is(svg, [data-slot="project-monogram"]) {
+      width: 20px !important;
+      height: 20px !important;
+    }
+
+    & > span[class~="items-baseline"] {
+      flex-direction: column !important;
+      align-items: stretch !important;
+      gap: 2px !important;
+
+      & > span:first-child {
+        font-weight: 400 !important;
+      }
+    }
+  }
+
+  & > button:hover,
+  & > [class~="group/choice"]:is(:hover, :focus-within) {
+    background: linear-gradient(var(--w-subtle-hover), var(--w-subtle-hover)), var(--w-card-fill) !important;
+  }
+
+  & > [class~="group/choice"] > button {
+    background: transparent !important;
+    border-radius: inherit !important;
+  }
+}
+
+/* Clients keeps its matrix and horizontal scrolling, with WinUI DataGrid spacing.
+   [fragile] --environments is the matrix's inline column-count property. */
+[data-slot="settings-group"]:has(> [style*="--environments"]) {
+  background: transparent !important;
+  border: 0 !important;
+}
+
+[data-settings-page-scroll] [style*="--environments"] {
+  border: 1px solid var(--w-card-stroke) !important;
+  border-radius: var(--w-radius-overlay) !important;
+
+  & [data-slot="table"] {
+    border-collapse: separate !important;
+    border-spacing: 0 !important;
+  }
+
+  & [data-slot="table-header"] {
+    background: var(--w-card-fill-2) !important;
+  }
+
+  & :is(th, td) {
+    box-sizing: border-box !important;
+    height: 48px !important;
+    padding: 12px var(--w-settings-inset) !important;
+    border-bottom: 1px solid var(--w-card-stroke) !important;
+    font-weight: 400 !important;
+    text-align: start !important;
+  }
+
+  & thead th {
+    color: var(--w-text-secondary) !important;
+    font-weight: 600 !important;
+  }
+
+  & [data-slot="table-body"] [data-slot="table-row"] {
+    background: var(--w-card-fill) !important;
+
+    & > td {
+      height: var(--w-settings-row-height) !important;
+    }
+
+    &:hover {
+      background: linear-gradient(var(--w-subtle-hover), var(--w-subtle-hover)), var(--w-card-fill) !important;
+    }
+  }
+
+  & th[scope="rowgroup"] {
+    height: 36px !important;
+    padding: 8px 0 !important;
+    background: var(--w-card-fill-2) !important;
+    color: var(--w-text-secondary) !important;
+    font-weight: 600 !important;
+
+    & > span {
+      padding-inline: var(--w-settings-inset) !important;
+    }
+  }
+
+  & tr:has(> th[scope="rowgroup"]) {
+    background: transparent !important;
+  }
+
+  /* The first column is frozen. Remove the app's extra tint layers and keep an
+     opaque fill so scrolling environment cells cannot show through its labels. */
+  & :is(th, td)[class~="sticky"] {
+    background: var(--w-settings-sticky-surface) !important;
+
+    &::before,
+    &::after {
+      display: none !important;
+    }
+
+    & > div {
+      padding: 0 !important;
+    }
+  }
+
+  & [data-slot="table-row"]:hover > td[class~="sticky"] {
+    background: linear-gradient(var(--w-subtle-hover), var(--w-subtle-hover)), var(--w-settings-sticky-surface) !important;
+  }
+
+  & thead th[class~="sticky"] {
+    background: linear-gradient(var(--w-card-fill-2), var(--w-card-fill-2)), var(--app-theme-canvas, var(--w-base)) !important;
+  }
+
+  & td button {
+    font-weight: 400 !important;
+  }
+
+  & tbody:last-child tr:last-child > :is(th, td) {
+    border-bottom: 0 !important;
+  }
+}
+
+@media (max-width: 600px) {
+  [data-settings-page-scroll] {
+    --w-settings-inset: 16px;
+  }
+
+  [data-provider-detail] {
+    padding-inline: 8px !important;
   }
 }
 
