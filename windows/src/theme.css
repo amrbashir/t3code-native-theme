@@ -932,6 +932,7 @@ button[class~="rounded-full"]:is([class~="bg-message-action"], [class~="bg-destr
 [data-slot="sidebar-menu-button"]:focus-visible,
 :is([data-slot="switch"], :has(> [data-slot="switch-thumb"])):focus-visible,
 [data-slot="select-trigger"]:focus-visible,
+#connections-environment > [data-slot="settings-group"] > details > summary:focus-visible,
 :root [data-slot="composer-context-strip"] :is(button, [role="button"], [role="combobox"]):focus-visible {
   outline: 2px solid var(--w-focus-outer) !important;
   outline-offset: -2px !important;
@@ -1890,6 +1891,94 @@ div:has(> .settings-slider) > output {
 
   & h3 {
     font-weight: 400 !important;
+  }
+}
+
+/* Sharing & access: the environment's native disclosure styled as a Settings Expander.
+   [fragile] The section ID is a settings search anchor. */
+#connections-environment > [data-slot="settings-group"]:has(> details) {
+  background: transparent !important;
+
+  & > details {
+    container: environment-permissions / inline-size;
+    overflow: clip;
+    padding: 0 !important;
+
+    &:first-child {
+      border-start-start-radius: var(--w-radius-overlay);
+      border-start-end-radius: var(--w-radius-overlay);
+    }
+
+    &:not(:first-child) {
+      margin-block-start: var(--w-settings-gap) !important;
+      border-top: 0 !important;
+    }
+
+    &:last-child {
+      border-end-start-radius: var(--w-radius-overlay);
+      border-end-end-radius: var(--w-radius-overlay);
+    }
+
+    & > summary {
+      min-height: var(--w-settings-row-height) !important;
+      padding: 16px var(--w-settings-inset) !important;
+      border-radius: 0 !important;
+      background: var(--w-card-fill) !important;
+      color: var(--w-text) !important;
+      font-weight: 400 !important;
+
+      &:hover {
+        background: linear-gradient(var(--w-subtle-hover), var(--w-subtle-hover)), var(--w-card-fill) !important;
+      }
+
+      &:active {
+        background: linear-gradient(var(--w-subtle-pressed), var(--w-subtle-pressed)), var(--w-card-fill) !important;
+      }
+
+      & > svg {
+        flex: none;
+        margin-inline-start: auto;
+        width: 16px !important;
+        height: 16px !important;
+        color: var(--w-text-secondary) !important;
+        rotate: 90deg !important;
+      }
+    }
+
+    &[open] > summary > svg {
+      rotate: -90deg !important;
+    }
+
+    & > :is(div, p) {
+      padding: 16px var(--w-settings-inset) !important;
+      border-block-start: 1px solid var(--w-divider);
+      background: var(--w-card-fill-2) !important;
+      font-size: 13px !important;
+    }
+
+    & :is(p, li > span:last-child) {
+      color: var(--w-text-secondary) !important;
+    }
+
+    & > div > ul {
+      grid-template-columns: minmax(0, 1fr) !important;
+      row-gap: 0 !important;
+
+      @container environment-permissions (min-width: 34rem) {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      }
+
+      & > li {
+        padding-block: 6px;
+        border-block-start: 1px solid var(--w-divider);
+        overflow-wrap: anywhere;
+
+        & > span:last-child {
+          max-inline-size: 50%;
+          text-align: end;
+        }
+      }
+    }
   }
 }
 
