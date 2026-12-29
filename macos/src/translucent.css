@@ -1,0 +1,11 @@
+/*
+ * Liquid Glass Translucent variant (liquidglass-translucent.json). Appended after theme.css.
+ *
+ * Clears the sidebar to show Apple's sidebar material, which hook/hook.cjs puts behind the window.
+ * build.sh also makes the theme's sidebar color transparent.
+ */
+[data-slot="sidebar"],
+[data-slot="sidebar-container"],
+[data-slot="sidebar-inner"] {
+  background: transparent !important;
+}

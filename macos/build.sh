@@ -1,22 +1,37 @@
 #!/bin/bash
-# Builds liquidglass.json from src/theme.json and src/theme.css.
+# Builds liquidglass.json from src/theme.json and src/theme.css, and
+# liquidglass-translucent.json from the same sources plus src/translucent.css.
 #
-# Pass a folder to also write the theme there; T3 Code applies it live:
+# Pass a folder to also write the themes there; T3 Code applies them live:
 #   ./build.sh ~/.t3/userdata/themes
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")" && pwd)
-out="$root/liquidglass.json"
+folders=("$@")
 
-# drop comments, blank lines and surrounding whitespace
-css=$(perl -0777 -pe 's{/\*.*?\*/}{}gs; s/\n\s*\n+/\n/g; s/^\s+|\s+\z//g' "$root/src/theme.css")
-theme=$(jq --arg css "$css" '. + {css: $css}' "$root/src/theme.json")
+# build <output file> <jq filter over theme.json> <css file>...
+build() {
+  local name=$1 filter=$2 css theme folder
+  shift 2
 
-printf '%s\n' "$theme" > "$out"
-echo "Built $out"
-for folder in "$@"; do
-  # replace in one step, so the app never reads half a file
-  cp "$out" "$folder/.liquidglass.json.tmp"
-  mv "$folder/.liquidglass.json.tmp" "$folder/liquidglass.json"
-  echo "Built $folder/liquidglass.json"
-done
+  # drop comments, blank lines and surrounding whitespace
+  css=$(cd "$root/src" && cat "$@" | perl -0777 -pe 's{/\*.*?\*/}{}gs; s/\n\s*\n+/\n/g; s/^\s+|\s+\z//g')
+  theme=$(jq --arg css "$css" "$filter | . + {css: \$css}" "$root/src/theme.json")
+
+  printf '%s\n' "$theme" > "$root/$name"
+  echo "Built $root/$name"
+  for folder in ${folders[@]+"${folders[@]}"}; do
+    # replace in one step, so the app never reads half a file
+    cp "$root/$name" "$folder/.$name.tmp"
+    mv "$folder/.$name.tmp" "$folder/$name"
+    echo "Built $folder/$name"
+  done
+}
+
+build liquidglass.json . theme.css
+
+build liquidglass-translucent.json '
+  .name = "Liquid Glass Translucent"
+  | .description = "Liquid Glass on the macOS sidebar material (needs the app patch)"
+  | (.colors, .variants.light).sidebar = "#00000000"
+' theme.css translucent.css

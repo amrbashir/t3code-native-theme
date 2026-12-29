@@ -9,7 +9,7 @@
   "colors": {
     "accentForeground": "#ffffff",
     "focus": "#007aff",
-    "sidebar": "#00000000",
+    "sidebar": "#28282a",
     "sidebarBorder": "#00000000",
     "secondaryLabel": "#9a9a9b",
     "iconMuted": "#9a9a9b",
@@ -54,7 +54,7 @@
       "accent": "#007aff",
       "accentForeground": "#ffffff",
       "focus": "#007aff",
-      "sidebar": "#00000000",
+      "sidebar": "#f5f5f5",
       "sidebarBorder": "#00000000",
       "secondaryLabel": "#6f6f70",
       "iconMuted": "#6f6f70",

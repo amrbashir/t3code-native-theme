@@ -535,18 +535,11 @@ input[type="time"]::-webkit-calendar-picker-indicator {
 
 /* ---------- Sidebar ---------- */
 
-/* Clear, to show Apple's sidebar material, which hook/hook.cjs puts behind the window. */
-[data-slot="sidebar"],
-[data-slot="sidebar-container"],
-[data-slot="sidebar-inner"] {
-  background: transparent !important;
-}
-
 [data-slot="sidebar-inner"] {
   box-shadow: inset -1px 0 0 var(--mac-sidebar-edge) !important;
 }
 
-/* its border would leave a see-through seam beside the content */
+/* its border would leave a seam beside the content */
 [data-slot="sidebar-container"] {
   border-width: 0 !important;
 }
