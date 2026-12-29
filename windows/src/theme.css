@@ -693,13 +693,12 @@ div:has(> div > button[data-sidebar="menu-button"][data-size="icon"][data-slot="
     background: transparent;
   }
 
-  /* Selected: the content's fill with flared feet; its layer edge overlaps the neighbors' borders.
+  /* Selected: the content's fill with flared feet; the neighbors' transparent borders keep a 1px gap beside its outline.
      The feet cover the bottom 5px of the tab's sides, so the tab paints no border of its own: the outline
      stops where the feet begin. Nothing is drawn twice, so the fill can be translucent. */
   & [data-active-tab="true"] {
     anchor-name: --w-active-tab;
     z-index: 1;
-    margin-inline: -1px !important;
     background: var(--w-solid-tertiary) padding-box !important;
     color: var(--w-text) !important;
     font-weight: 600 !important;
