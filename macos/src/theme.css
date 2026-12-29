@@ -52,10 +52,11 @@
   --mac-glass-menu: rgb(253 253 254 / 74%);
   --mac-glass-rim: #fff;
   --mac-glass-rim-side: rgb(255 255 255 / 60%);
-  --mac-glass-glow: rgb(255 255 255 / 80%);
-  --mac-toolbar-rim: #fff;
-  --mac-toolbar-outline: rgb(0 0 0 / 9%);
+  --mac-glass-glow: rgb(255 255 255 / 65%);
+  --mac-toolbar-label: #242424;
+  --mac-toolbar-hover: rgb(0 0 0 / 8%);
   --mac-glass-divider: rgb(0 0 0 / 21%);
+  --mac-toolbar-outline: rgb(0 0 0 / 9%);
   --mac-glass-outline: rgb(0 0 0 / 9%);
   --mac-glass-shadow: 0 6px 20px rgb(0 0 0 / 10%);
   --mac-glass-shadow-menu: 0 10px 34px rgb(0 0 0 / 22%);
@@ -88,14 +89,15 @@
   --mac-glass-brightness: 2;
   --mac-glass-label: rgb(255 255 255 / 55%);
   --mac-glass-flat: #39393b;
-  --mac-glass-toolbar: rgb(70 70 71 / 72%);
+  --mac-glass-toolbar: rgb(68 68 71 / 82%);
   --mac-glass-menu: rgb(62 62 66 / 72%);
-  --mac-glass-rim: rgb(255 255 255 / 26%);
+  --mac-glass-rim: rgb(255 255 255 / 30%);
   --mac-glass-rim-side: rgb(255 255 255 / 9%);
-  --mac-glass-glow: rgb(255 255 255 / 7%);
-  --mac-toolbar-rim: rgb(255 255 255 / 16%);
-  --mac-toolbar-outline: transparent;
+  --mac-glass-glow: rgb(255 255 255 / 15%);
+  --mac-toolbar-label: #fff;
+  --mac-toolbar-hover: rgb(255 255 255 / 11%);
   --mac-glass-divider: rgb(255 255 255 / 29%);
+  --mac-toolbar-outline: rgb(0 0 0 / 25%);
   --mac-glass-outline: rgb(0 0 0 / 42%);
   --mac-glass-shadow: 0 6px 20px rgb(0 0 0 / 22%);
   --mac-glass-shadow-menu: 0 10px 34px rgb(0 0 0 / 45%);
@@ -117,18 +119,14 @@
   /* SwiftUI's spring(duration: 0.3, bounce: 0.2), which settles in 0.4s */
   --mac-spring: 0.4s
     linear(0, 0.07, 0.223, 0.399, 0.565, 0.705, 0.813, 0.893, 0.947, 0.981, 1.001, 1.011, 1.015, 1.015, 1.013, 1.01, 1.008, 1.005, 1.004, 1.002, 1);
+  /* All glass shares the calibrated toolbar lighting: a thin rim and curved highlights
+     above and below, with quiet sides. Surfaces keep their own fill, radius and shadow. */
   --mac-glass-edge:
-    inset 0 1px 0 var(--mac-glass-rim), inset 0 -1px 0 var(--mac-glass-rim),
-    inset 0 5px 6px -4px var(--mac-glass-glow), inset 0 -5px 6px -4px var(--mac-glass-glow);
-  --mac-glass-bevel:
-    var(--mac-glass-edge), inset 1px 0 0 var(--mac-glass-rim-side),
-    inset -1px 0 0 var(--mac-glass-rim-side), 0 0 0 1px var(--mac-glass-outline);
-  /* on the toolbar the rim is quieter, as the glass sits on a plain surface */
-  --mac-toolbar-bevel:
-    inset 0 1px 0 var(--mac-toolbar-rim), inset 0 -1px 0 var(--mac-toolbar-rim),
-    inset 0 5px 6px -4px var(--mac-glass-glow), inset 0 -5px 6px -4px var(--mac-glass-glow),
-    inset 1px 0 0 var(--mac-glass-rim-side), inset -1px 0 0 var(--mac-glass-rim-side),
-    0 0 0 1px var(--mac-toolbar-outline);
+    inset 0 0.5px 0 var(--mac-glass-rim), inset 0 -0.5px 0 var(--mac-glass-rim),
+    inset 0 8px 6px -8px var(--mac-glass-glow),
+    inset 0 -8px 6px -8px var(--mac-glass-glow);
+  --mac-glass-bevel: var(--mac-glass-edge), 0 0 0 0.5px var(--mac-glass-outline);
+  --mac-toolbar-bevel: var(--mac-glass-edge), 0 0 0 0.5px var(--mac-toolbar-outline);
   --mac-icon-chevron-up-down: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 5 3-3 3 3M4 9l3 3 3-3'/%3E%3C/svg%3E");
   --mac-icon-chevron-up: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2 6.5 3-3 3 3'/%3E%3C/svg%3E");
 }
@@ -647,11 +645,14 @@ div:has(> [data-slot="button"][aria-label="Go back"]) {
   inset: 8px -4px;
 }
 
-/* back and forward: chevrons with a line between them, as in System Settings */
+/* System Settings: a 73 by 36 capsule, with two 30 by 28 inset hover areas. */
 div:has(> [data-slot="button"][aria-label="Go back"]) {
   margin-left: 6px;
+  width: 73px;
   min-width: 0;
-  gap: 1px;
+  flex-shrink: 0;
+  gap: 5px;
+  padding-inline: 4px;
 
   &::before {
     inset: -4px 0;
@@ -660,29 +661,38 @@ div:has(> [data-slot="button"][aria-label="Go back"]) {
   &::after {
     content: "";
     position: absolute;
-    inset: 4px calc(50% - 0.5px);
+    inset: 4px calc(50% - 0.25px);
     background: var(--mac-glass-divider);
     pointer-events: none;
+  }
+
+  /* The divider belongs to the idle group; an enabled button's hover replaces it. */
+  &:has(> [data-slot="button"]:hover:not(:disabled, [aria-disabled="true"]))::after {
+    opacity: 0;
   }
 }
 
 [data-slot="button"]:is([aria-label="Go back"], [aria-label="Go forward"]) {
-  width: 36px;
-  flex-shrink: 1;
+  width: 30px;
+  height: 28px;
+  min-width: 0;
+  padding: 0 !important;
+  flex-shrink: 0;
 
   &:disabled {
-    opacity: 0.35;
+    opacity: 0.27;
   }
 
   & svg {
     width: 16px;
     height: 16px;
-    stroke-width: 2.6;
+    stroke-width: 2.7;
+    translate: -1px 0;
   }
 
   /* the app draws an arrow from a head and a shaft */
   & path {
-    d: path("M16.5 2.8 7.5 12l9 9.2");
+    d: path("M16.5 2.8 7.25 12l9.25 9.2");
   }
 
   & path[d*="h14"],
@@ -691,14 +701,15 @@ div:has(> [data-slot="button"][aria-label="Go back"]) {
   }
 }
 
-[aria-label="Go forward"] svg {
+[data-slot="button"][aria-label="Go forward"] svg {
   rotate: 180deg;
+  translate: 1px 0;
 }
 
 div:has(> div > div > [data-slot="button"][aria-label="Go back"]),
 div:has(> div > [data-slot="button"][aria-label="Go back"]) {
   overflow: visible !important;
-  /* in the narrowest sidebar the buttons give up a little width */
+  /* surrounding labels can give up width without clipping or squeezing the glass */
   flex-shrink: 1;
   min-width: 0;
 }
@@ -712,13 +723,13 @@ div:has(> div > [data-slot="button"][aria-label="Go back"]) {
   box-shadow: none !important;
   border-radius: var(--mac-radius-capsule) !important;
 
-  &:not([data-slot="sidebar-trigger"], [data-pressed], [aria-pressed="true"]):hover {
-    background: var(--mac-row-hover) !important;
+  &:not([data-slot="sidebar-trigger"], [data-pressed], [aria-pressed="true"], :disabled, [aria-disabled="true"]):hover {
+    background: var(--mac-toolbar-hover) !important;
   }
 }
 
 :is([data-slot="sidebar-trigger"], [data-panel-layout-controls], [aria-label="Go back"], [aria-label="Go forward"]) svg {
-  color: var(--mac-label) !important;
+  color: var(--mac-toolbar-label) !important;
   opacity: 1 !important;
 }
 
@@ -1339,6 +1350,18 @@ div:has(> button:first-child):is(:hover, :has(> [aria-current="true"])) + [data-
       scale: 1 !important;
       transition-duration: 0s, 0s, 0.2s, 0.4s;
     }
+  }
+
+  /* Native toolbar hover appears at once and fades away on exit. */
+  div:has(> [data-slot="button"][aria-label="Go back"])::after {
+    transition: opacity 0.1s ease-out;
+  }
+
+  :is(
+    [data-panel-layout-controls] button,
+    [data-slot="button"]:is([aria-label="Go back"], [aria-label="Go forward"])
+  ):hover:not(:disabled, [aria-disabled="true"]) {
+    transition-duration: 0s, 0.2s, 0.2s, 0.4s;
   }
 
   /* glass and the round send button swell under the pointer instead */
