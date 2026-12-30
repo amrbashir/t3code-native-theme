@@ -30,7 +30,14 @@ const SURFACES = [
     extend: [0, 4],
   },
   { selector: '[data-scroll-to-end]', bezel: 10, power: 12 },
-  { selector: '[data-slot="composer-host"]', bezel: 20, power: 30 },
+  {
+    selector: [
+      '[data-slot="composer-host"]:not(:has([data-chat-composer-main-surface]))',
+      '[data-chat-composer-main-surface]',
+    ].join(),
+    bezel: 20,
+    power: 30,
+  },
   {
     selector: [
       '[data-context-menu]',

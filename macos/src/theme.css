@@ -19,7 +19,12 @@
 /* ==================== 1. Tokens ==================== */
 
 :root {
-  --mac-accent: #007aff;
+  /* Palette roles are supplied by theme.json for the current appearance. */
+  --mac-accent: var(--app-theme-accent);
+  --mac-card: var(--app-theme-surface);
+  --mac-content: var(--app-theme-canvas);
+  --mac-label: var(--app-theme-text);
+  --mac-label-secondary: var(--app-theme-text-muted);
 }
 
 :root:not(.dark) {
@@ -29,12 +34,8 @@
   --mac-track: rgb(0 0 0 / 10%);
   --mac-field: #ffffff;
   --mac-field-border: #ebebeb;
-  --mac-card: #f7f7f7;
   --mac-card-tint: #ebebeb;
   --mac-separator: #ebebeb;
-  --mac-content: #ffffff;
-  --mac-label: #242424;
-  --mac-label-secondary: #6f6f70;
   --mac-row-selected: rgb(0 0 0 / 9.5%);
   --mac-row-hover: rgb(0 0 0 / 5%);
   --mac-search: rgb(0 0 0 / 2.5%);
@@ -53,7 +54,7 @@
   --mac-glass-rim: #fff;
   --mac-glass-rim-side: rgb(255 255 255 / 60%);
   --mac-glass-glow: rgb(255 255 255 / 65%);
-  --mac-toolbar-label: #242424;
+  --mac-toolbar-label: var(--mac-label);
   --mac-toolbar-hover: rgb(0 0 0 / 8%);
   --mac-glass-divider: rgb(0 0 0 / 21%);
   --mac-toolbar-outline: rgb(0 0 0 / 9%);
@@ -68,12 +69,8 @@
   --mac-track: rgb(255 255 255 / 9.5%);
   --mac-field: #171717;
   --mac-field-border: #29292a;
-  --mac-card: #252527;
   --mac-card-tint: #303032;
   --mac-separator: #2e2e30;
-  --mac-content: #1e1e20;
-  --mac-label: #dfdfdf;
-  --mac-label-secondary: #9a9a9b;
   --mac-row-selected: rgb(255 255 255 / 13%);
   --mac-row-hover: rgb(255 255 255 / 6%);
   --mac-search: rgb(255 255 255 / 23%);
@@ -105,8 +102,13 @@
 
 :root {
   /* 13pt body, 11pt subheadline; radii: 6 control, 8 row, 14 capsule (28px tall) */
-  --text-sm: 13px;
-  --text-xs: 11px;
+  --mac-font-body: 13px;
+  --mac-font-caption: 11px;
+  --text-sm: var(--mac-font-body);
+  --text-xs: var(--mac-font-caption);
+  --mac-control-height: 24px;
+  --mac-control-height-large: 28px;
+  --mac-radius-composer: 22px;
   --control-radius: 6px;
   --mac-radius-row: 8px;
   --mac-radius-capsule: 14px;
@@ -149,7 +151,8 @@ body {
 [data-slot="sidebar-trigger"]::after,
 [data-panel-layout-controls]::before,
 div:has(> [data-slot="button"][aria-label="Go back"])::before,
-[data-slot="composer-host"],
+[data-slot="composer-host"]:not(:has([data-chat-composer-main-surface])),
+[data-chat-composer-main-surface],
 [data-scroll-to-end],
 [data-context-menu],
 [data-slot="menu-sub-content"],
@@ -159,7 +162,8 @@ div:has(> [data-slot="button"][aria-label="Go back"])::before,
   [data-slot="tooltip-popup"]
 ),
 [data-thread-details-card],
-[style*="--usage-tooltip-left"] {
+[style*="--usage-tooltip-left"],
+:is([aria-label="Add panel surface"], [aria-label="Maximize panel"], [aria-label="Restore panel size"]) {
   --glass-bevel: var(--mac-glass-bevel);
   --glass-fill: var(--mac-glass-menu);
   --glass-drop: var(--mac-glass-shadow-menu);
@@ -187,7 +191,8 @@ div:has(> [data-slot="button"][aria-label="Go back"])::before,
   --glass-radius: 26px !important;
 }
 
-[data-slot="composer-host"],
+[data-slot="composer-host"]:not(:has([data-chat-composer-main-surface])),
+[data-chat-composer-main-surface],
 [data-scroll-to-end] {
   --glass-fill: var(--mac-glass);
   --glass-brightness: var(--mac-glass-brightness);
@@ -195,15 +200,19 @@ div:has(> [data-slot="button"][aria-label="Go back"])::before,
   --glass-saturate: 1.5;
 }
 
-[data-slot="composer-host"] {
-  --glass-radius: 22px;
+[data-slot="composer-host"]:not(:has([data-chat-composer-main-surface])),
+[data-chat-composer-main-surface] {
+  --glass-radius: var(--mac-radius-composer);
   /* translucent like native secondary labels, so they stand out from the glass over any content */
   --contrast-placeholder: var(--mac-glass-label);
   --contrast-muted-foreground: var(--mac-glass-label);
 }
 
 /* on a new thread its view transition cuts the glass off from the page, so there is nothing to lift */
-[style*="view-transition-name"] [data-slot="composer-host"] {
+[style*="view-transition-name"] :is(
+  [data-slot="composer-host"]:not(:has([data-chat-composer-main-surface])),
+  [data-chat-composer-main-surface]
+) {
   --glass-fill: var(--mac-glass-flat);
 }
 
@@ -275,8 +284,8 @@ div:has(> [data-slot="button"][aria-label="Go back"])::before {
 ):is([data-slot$="-item"], [data-slot="menu-sub-trigger"]),
 [data-context-menu] [role="menuitem"] {
   border-radius: var(--mac-radius-row) !important;
-  font-size: 13px;
-  min-height: 24px !important;
+  font-size: var(--mac-font-body);
+  min-height: var(--mac-control-height) !important;
 
   &[data-highlighted] *,
   [data-context-menu] &:is(:hover, :focus) * {
@@ -330,7 +339,7 @@ div:has(> [data-slot="button"][aria-label="Go back"])::before {
     border-color: transparent !important;
     border-radius: var(--control-radius) !important;
     box-shadow: none !important;
-    font-size: 13px;
+    font-size: var(--mac-font-body);
 
     /* these grow with their text */
     &[class~="sm:min-h-6"] {
@@ -338,13 +347,13 @@ div:has(> [data-slot="button"][aria-label="Go back"])::before {
     }
 
     &:is([class~="h-7"], [class~="sm:h-7"], [class~="sm:size-7"]) {
-      height: 24px !important;
-      min-height: 24px !important;
+      height: var(--mac-control-height) !important;
+      min-height: var(--mac-control-height) !important;
     }
 
     &:is([class~="sm:h-8"], [class~="sm:min-h-8"], [class~="sm:size-8"]) {
-      height: 28px !important;
-      min-height: 28px !important;
+      height: var(--mac-control-height-large) !important;
+      min-height: var(--mac-control-height-large) !important;
       border-radius: var(--mac-radius-capsule) !important;
     }
   }
@@ -372,14 +381,93 @@ div:has(> [data-slot="button"][aria-label="Go back"])::before {
 }
 
 [data-slot="select-trigger"] {
-  height: 24px !important;
-  min-height: 24px !important;
-  font-size: 13px;
+  height: var(--mac-control-height) !important;
+  min-height: var(--mac-control-height) !important;
+  font-size: var(--mac-font-body);
 }
 
 [data-slot="alert-dialog-popup"] :is([data-slot="alert-dialog-close"], [data-slot="button"]) {
-  height: 28px;
+  height: var(--mac-control-height-large);
   border-radius: var(--mac-radius-capsule) !important;
+}
+
+/* ---------- Toolbar controls ---------- */
+
+/* Glass groups own the material; their controls supply hover, selection and icons. */
+[data-slot="sidebar-trigger"],
+[data-panel-layout-controls] button,
+[data-slot="button"]:is([aria-label="Go back"], [aria-label="Go forward"]) {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  border-radius: var(--mac-radius-capsule) !important;
+
+  &:not([data-slot="sidebar-trigger"], [data-pressed], [aria-pressed="true"], :disabled, [aria-disabled="true"]):hover {
+    background: var(--mac-toolbar-hover) !important;
+  }
+}
+
+:is([data-slot="sidebar-trigger"], [data-panel-layout-controls], [aria-label="Go back"], [aria-label="Go forward"]) svg {
+  color: var(--mac-toolbar-label) !important;
+  opacity: 1 !important;
+}
+
+/* Panel toolbars use the large control size, including segmented controls. */
+[data-surface-subheader] {
+  & [data-slot="toggle-group"],
+  & [data-slot="toggle-group"] > [data-slot="toggle"] {
+    height: var(--mac-control-height-large);
+    border-radius: var(--mac-radius-capsule) !important;
+  }
+
+  & [data-slot="menu-trigger"]:is([class~="border-input"], [class~="bg-secondary"]) {
+    height: var(--mac-control-height-large) !important;
+    padding-inline: 12px 10px !important;
+    border-radius: var(--mac-radius-capsule) !important;
+  }
+}
+
+/* Panel actions share circular hit areas; Add has a surface, while pane sizing stays quiet. */
+:is([aria-label="Add panel surface"], [aria-label="Maximize panel"], [aria-label="Restore panel size"]) {
+  --glass-fill: var(--mac-tab-bar);
+  --glass-drop: 0 1px 2px rgb(0 0 0 / 10%);
+  --glass-radius: 50%;
+  --glass-blur: 0px;
+  --glass-saturate: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--mac-control-height) !important;
+  height: var(--mac-control-height) !important;
+  min-width: var(--mac-control-height) !important;
+  min-height: var(--mac-control-height) !important;
+  padding: 0 !important;
+  color: var(--mac-toolbar-label) !important;
+
+  &:hover:not(:disabled, [aria-disabled="true"]),
+  &[data-popup-open],
+  &[data-pressed] {
+    --glass-fill: var(--mac-tab-active);
+  }
+
+  & svg {
+    width: 14px;
+    height: 14px;
+    opacity: 1;
+  }
+}
+
+/* Keep pane sizing visually separate from the adjacent glass layout-control group. */
+:is([aria-label="Maximize panel"], [aria-label="Restore panel size"]) {
+  --glass-fill: transparent;
+  --glass-bevel: none;
+  --glass-drop: none;
+  margin-inline: 4px 8px;
+
+  &:hover:not(:disabled, [aria-disabled="true"]),
+  &[data-pressed] {
+    --glass-fill: var(--mac-toolbar-hover);
+  }
 }
 
 /* ---------- Text fields ---------- */
@@ -416,12 +504,12 @@ div:has(> [data-slot="button"][aria-label="Go back"])::before {
   > [data-slot="input"] {
   height: 22px !important;
   line-height: 22px;
-  font-size: 13px;
+  font-size: var(--mac-font-body);
   padding-inline: 6px;
 }
 
 [data-slot="input-group"]:not(:has(textarea)) {
-  height: 24px;
+  height: var(--mac-control-height);
 }
 
 input[type="time"]::-webkit-calendar-picker-indicator {
@@ -433,32 +521,49 @@ input[type="time"]::-webkit-calendar-picker-indicator {
   [data-surface-subheader] *,
   :has(input[role="searchbox"], input[type="search"])
 ) {
-  height: 28px;
+  height: var(--mac-control-height-large);
   border-radius: var(--mac-radius-capsule) !important;
   background: var(--mac-control) !important;
   border-color: transparent !important;
 
   & input {
     height: 26px !important;
-    font-size: 13px;
+    font-size: var(--mac-font-body);
+  }
+}
+
+/* Search/address field insets in panel toolbars. */
+[data-surface-subheader] {
+  & [data-slot="input-group"] {
+    & input {
+      padding-inline: 12px 6px !important;
+    }
+
+    &:has([data-slot="input-group-addon"]) input {
+      padding-inline-start: 6px !important;
+    }
   }
 }
 
 /* ---------- Cards ---------- */
 
-/*
- * Grouped settings, bordered lists in dialogs, lists under a heading in the right panel. The app
- * fills only some settings groups, at 40% of --card, so tint that instead of setting a background.
- */
+/* Tinted groups and solid lists share their shell; only their fill and border differ. */
+[data-slot="settings-group"],
+[data-slot="dialog-popup"] section > [data-slot="collapsible"],
+[data-slot="dialog-popup"] div:has(> label > [data-slot="checkbox"]),
+[data-workspace-area="panel"] div:has(> svg + :is(h2, h3)) + div {
+  border-radius: var(--mac-radius-card) !important;
+  corner-shape: var(--mac-continuous);
+  box-shadow: none !important;
+}
+
+/* The app fills some groups at 40% of --card, so tint that instead of painting over it. */
 [data-slot="settings-group"],
 [data-slot="dialog-popup"] section > [data-slot="collapsible"] {
   --card: var(--mac-card-tint);
   border: 0 !important;
-  border-radius: var(--mac-radius-card) !important;
-  corner-shape: var(--mac-continuous);
-  box-shadow: none !important;
 
-  /* a group around other groups is only a frame */
+  /* A group around other groups is only a frame. */
   &:has([data-slot="settings-group"]) {
     --card: transparent;
   }
@@ -469,14 +574,39 @@ input[type="time"]::-webkit-calendar-picker-indicator {
 [data-workspace-area="panel"] div:has(> svg + :is(h2, h3)) + div {
   background: var(--mac-card) !important;
   border-color: transparent !important;
-  border-radius: var(--mac-radius-card) !important;
-  corner-shape: var(--mac-continuous);
-  box-shadow: none !important;
 }
 
 /* its rows are square when hovered */
 [data-slot="dialog-popup"] div:has(> label > [data-slot="checkbox"]) {
   overflow: clip;
+}
+
+/* Providers: the list beside the inner groups is a card too */
+[data-slot="settings-group"]:has([data-slot="settings-group"])
+  > div:first-child:not(:has([data-slot="settings-group"]), [data-slot]) {
+  background: var(--mac-card) !important;
+  border: 0 !important;
+  border-radius: var(--mac-radius-card);
+  corner-shape: var(--mac-continuous);
+  overflow: hidden;
+}
+
+/* ---------- Interactive rows ---------- */
+
+/* Neutral list selection; accent menu/tab selection stays in States. */
+/* issue rows have no attribute of their own: they are the rows between separators */
+[data-pull-request-stats-key],
+[data-slot="separator"] + div:has(> button:first-child),
+div:has(> button:first-child):has(+ [data-slot="separator"]) {
+  border-radius: var(--mac-radius-row) !important;
+
+  &:hover {
+    background: var(--mac-row-hover) !important;
+  }
+
+  &:has(> [aria-current="true"]) {
+    background: var(--mac-row-selected) !important;
+  }
 }
 
 /* ---------- Titles ---------- */
@@ -492,7 +622,7 @@ input[type="time"]::-webkit-calendar-picker-indicator {
 [data-slot="alert-dialog-title"],
 [data-slot="settings-group"] h3,
 [data-slot="dialog-popup"] section > div:first-child h2 {
-  font-size: 13px !important;
+  font-size: var(--mac-font-body) !important;
   font-weight: 700 !important;
 }
 
@@ -529,259 +659,6 @@ input[type="time"]::-webkit-calendar-picker-indicator {
   }
 }
 
-/* ==================== 3. Places ==================== */
-
-/* ---------- Sidebar ---------- */
-
-[data-slot="sidebar-inner"] {
-  box-shadow: inset -1px 0 0 var(--mac-sidebar-edge) !important;
-}
-
-/* its border would leave a seam beside the content */
-[data-slot="sidebar-container"] {
-  border-width: 0 !important;
-}
-
-[data-testid="sidebar-row-card"] {
-  border-radius: var(--mac-radius-row);
-  box-shadow: none !important;
-}
-
-[data-slot="sidebar-menu-button"] {
-  border-radius: var(--mac-radius-row);
-}
-
-[data-slot="sidebar-group"] div:has(> [data-slot="input-control"]) {
-  height: 28px;
-  border-radius: var(--mac-radius-capsule);
-  padding: 1px 8px 0;
-  gap: 5px;
-  background: var(--mac-search) !important;
-  box-shadow:
-    var(--mac-glass-edge),
-    0 0 0 1px var(--mac-toolbar-outline);
-
-  & svg {
-    width: 15px;
-    height: 15px;
-  }
-
-  & svg,
-  & kbd,
-  & ::placeholder {
-    color: var(--mac-search-label) !important;
-  }
-
-  & kbd {
-    background: none;
-  }
-}
-
-/* ---------- Toolbar ---------- */
-
-/* Messages run underneath it, as in a native window with a scroll edge effect. */
-[data-chat-header] {
-  background: transparent !important;
-  border: 0 !important;
-  z-index: 15;
-
-  &::before {
-    content: "";
-    position: absolute;
-    inset: 0 0 -10px;
-    pointer-events: none;
-    z-index: -1;
-    background: linear-gradient(var(--mac-content) 20%, transparent);
-    opacity: 0.86;
-  }
-
-  & nav {
-    font-size: 13px;
-  }
-
-  & :is(h2, [aria-label^="Thread actions"]) [data-slot="workspace-breadcrumb-text"] {
-    font-weight: 700;
-  }
-}
-
-[data-thread-title-chevron] {
-  font-weight: 700;
-}
-
-[data-workspace-area="conversation"] {
-  margin-top: calc(-1 * var(--workspace-topbar-height));
-  background: var(--mac-content) !important;
-}
-
-.messages-timeline-scroll {
-  mask-image: none !important;
-  scroll-padding-top: var(--workspace-topbar-height);
-
-  & > div:first-child {
-    padding-top: calc(var(--workspace-topbar-height) + 24px) !important;
-  }
-}
-
-/* glass groups; the selectors are the ones lens.js looks for */
-[data-slot="sidebar-trigger"],
-[data-panel-layout-controls],
-div:has(> [data-slot="button"][aria-label="Go back"]) {
-  position: relative;
-  isolation: isolate;
-}
-
-[data-slot="sidebar-trigger"]::after {
-  inset: -5px;
-  width: 36px;
-}
-
-/* Issues nests these controls in a shorter wrapper; the glass needs the full bar height everywhere */
-[data-panel-layout-controls] {
-  height: var(--workspace-topbar-height) !important;
-  margin-block: calc((100% - var(--workspace-topbar-height)) / 2);
-}
-
-[data-panel-layout-controls]::before {
-  inset: 8px -4px;
-}
-
-/* System Settings: a 73 by 36 capsule, with two 30 by 28 inset hover areas. */
-div:has(> [data-slot="button"][aria-label="Go back"]) {
-  margin-left: 6px;
-  width: 73px;
-  min-width: 0;
-  flex-shrink: 0;
-  gap: 5px;
-  padding-inline: 4px;
-
-  &::before {
-    inset: -4px 0;
-  }
-
-  &::after {
-    content: "";
-    position: absolute;
-    inset: 4px calc(50% - 0.25px);
-    background: var(--mac-glass-divider);
-    pointer-events: none;
-  }
-
-  /* The divider belongs to the idle group; an enabled button's hover replaces it. */
-  &:has(> [data-slot="button"]:hover:not(:disabled, [aria-disabled="true"]))::after {
-    opacity: 0;
-  }
-}
-
-[data-slot="button"]:is([aria-label="Go back"], [aria-label="Go forward"]) {
-  width: 30px;
-  height: 28px;
-  min-width: 0;
-  padding: 0 !important;
-  flex-shrink: 0;
-
-  &:disabled {
-    opacity: 0.27;
-  }
-
-  & svg {
-    width: 16px;
-    height: 16px;
-    stroke-width: 2.7;
-    translate: -1px 0;
-  }
-
-  /* the app draws an arrow from a head and a shaft */
-  & path {
-    d: path("M16.5 2.8 7.25 12l9.25 9.2");
-  }
-
-  & path[d*="h14"],
-  & path[d*="H5"] {
-    display: none;
-  }
-}
-
-[data-slot="button"][aria-label="Go forward"] svg {
-  rotate: 180deg;
-  translate: 1px 0;
-}
-
-div:has(> div > div > [data-slot="button"][aria-label="Go back"]),
-div:has(> div > [data-slot="button"][aria-label="Go back"]) {
-  overflow: visible !important;
-  /* surrounding labels can give up width without clipping or squeezing the glass */
-  flex-shrink: 1;
-  min-width: 0;
-}
-
-/* buttons in a glass group have no chrome of their own */
-[data-slot="sidebar-trigger"],
-[data-panel-layout-controls] button,
-[data-slot="button"]:is([aria-label="Go back"], [aria-label="Go forward"]) {
-  background: transparent !important;
-  border-color: transparent !important;
-  box-shadow: none !important;
-  border-radius: var(--mac-radius-capsule) !important;
-
-  &:not([data-slot="sidebar-trigger"], [data-pressed], [aria-pressed="true"], :disabled, [aria-disabled="true"]):hover {
-    background: var(--mac-toolbar-hover) !important;
-  }
-}
-
-:is([data-slot="sidebar-trigger"], [data-panel-layout-controls], [aria-label="Go back"], [aria-label="Go forward"]) svg {
-  color: var(--mac-toolbar-label) !important;
-  opacity: 1 !important;
-}
-
-/* ---------- Composer and "Scroll to end" ---------- */
-
-/* the app blurs the backdrop once more underneath; that would leave the lens nothing to bend */
-[data-slot="composer-host"]::before,
-[data-slot="composer-shell"]::before,
-[data-scroll-to-end]::before {
-  display: none !important;
-}
-
-[data-slot="composer-context-strip"] {
-  background: transparent !important;
-}
-
-[data-slot="composer-host"]::after,
-[data-chat-composer-main-surface]::after {
-  border: 0 !important;
-  box-shadow: none !important;
-}
-
-[data-chat-composer-main-surface],
-[data-chat-composer-surface] {
-  border-radius: 22px !important;
-}
-
-[data-chat-composer-footer] button {
-  border-color: transparent !important;
-
-  &:not([type="submit"]) {
-    --control-icon-color: var(--mac-glass-label) !important;
-  }
-
-  &:is([data-pressed], [data-popup-open]) {
-    background: var(--mac-row-selected) !important;
-  }
-
-  &[type="submit"] {
-    width: 24px;
-    height: 24px;
-    margin: 4px;
-    box-shadow: none !important;
-  }
-}
-
-[data-scroll-to-end] {
-  height: 28px !important;
-  padding-inline: 12px !important;
-  color: var(--mac-label) !important;
-}
-
 /* ---------- Tooltips and dialogs ---------- */
 
 /* Plain material, not glass. */
@@ -789,7 +666,7 @@ div:has(> div > [data-slot="button"][aria-label="Go back"]) {
   background: linear-gradient(var(--mac-control) 0 0) var(--mac-content) !important;
   border: 0 !important;
   border-radius: var(--control-radius) !important;
-  font-size: 11px;
+  font-size: var(--mac-font-caption);
   box-shadow:
     0 0 0 0.5px var(--mac-glass-outline),
     0 3px 10px rgb(0 0 0 / 25%) !important;
@@ -817,7 +694,7 @@ div:has(> div > [data-slot="button"][aria-label="Go back"]) {
 }
 
 [data-slot="alert-dialog-description"] {
-  font-size: 13px !important;
+  font-size: var(--mac-font-body) !important;
   color: var(--mac-label) !important;
 }
 
@@ -828,7 +705,7 @@ div:has(> div > [data-slot="button"][aria-label="Go back"]) {
   display: grid !important;
   grid-template: 12px 12px / minmax(0, 1fr) 20px;
   column-gap: 6px;
-  height: 24px;
+  height: var(--mac-control-height);
   background: none !important;
   border: 0 !important;
   border-radius: var(--control-radius) !important;
@@ -837,10 +714,10 @@ div:has(> div > [data-slot="button"][aria-label="Go back"]) {
 
 [data-slot="number-field-input"] {
   grid-area: 1 / 1 / 3 / 2;
-  height: 24px !important;
+  height: var(--mac-control-height) !important;
   padding: 0 7px !important;
   text-align: start !important;
-  font-size: 13px;
+  font-size: var(--mac-font-body);
 }
 
 :is([data-slot="number-field-increment"], [data-slot="number-field-decrement"]) {
@@ -969,15 +846,273 @@ input[style*="--settings-slider-progress"]::-webkit-slider-thumb {
 [data-slot="toggle-group"] > [data-slot="toggle"] {
   flex: 1 1 auto;
   min-width: 0;
-  height: 24px;
+  height: var(--mac-control-height);
   padding-inline: 8px;
-  font-size: 13px;
+  font-size: var(--mac-font-body);
 }
 
 [role="tablist"] > [role="tab"][aria-selected="true"],
 [data-slot="toggle-group"] > [data-pressed] {
   border-radius: var(--control-radius) !important;
   box-shadow: none !important;
+}
+
+/* ==================== 3. Places ==================== */
+
+/* ---------- Thread details ---------- */
+
+/* A value picker has one hover area, including its chevrons. */
+[data-thread-details-card] :is([data-slot="select-label"], [data-slot="select-icon"]) {
+  background: none !important;
+}
+
+[data-thread-details-card] [data-slot="select-icon"]::before {
+  display: none !important;
+}
+
+/* Action rows such as "Open in editor" use a separate separator before the menu button. */
+[data-thread-details-card] [role="group"] > button + span[aria-hidden="true"]:has(+ button[aria-haspopup]) {
+  background: none !important;
+}
+
+/* ---------- Sidebar ---------- */
+
+[data-slot="sidebar-inner"] {
+  box-shadow: inset -1px 0 0 var(--mac-sidebar-edge) !important;
+}
+
+/* its border would leave a seam beside the content */
+[data-slot="sidebar-container"] {
+  border-width: 0 !important;
+}
+
+[data-testid="sidebar-row-card"] {
+  border-radius: var(--mac-radius-row);
+  box-shadow: none !important;
+}
+
+[data-slot="sidebar-menu-button"] {
+  border-radius: var(--mac-radius-row);
+}
+
+[data-slot="sidebar-group"] div:has(> [data-slot="input-control"]) {
+  height: var(--mac-control-height-large);
+  border-radius: var(--mac-radius-capsule);
+  padding: 1px 8px 0;
+  gap: 5px;
+  background: var(--mac-search) !important;
+  box-shadow:
+    var(--mac-glass-edge),
+    0 0 0 1px var(--mac-toolbar-outline);
+
+  & svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  & svg,
+  & kbd,
+  & ::placeholder {
+    color: var(--mac-search-label) !important;
+  }
+
+  & kbd {
+    background: none;
+  }
+}
+
+/* ---------- Toolbar ---------- */
+
+/* Messages run underneath it, as in a native window with a scroll edge effect. */
+[data-chat-header] {
+  background: transparent !important;
+  border: 0 !important;
+  z-index: 15;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 -10px;
+    pointer-events: none;
+    z-index: -1;
+    background: linear-gradient(var(--mac-content) 20%, transparent);
+    opacity: 0.86;
+  }
+
+  & nav {
+    font-size: var(--mac-font-body);
+  }
+
+  & :is(h2, [aria-label^="Thread actions"]) [data-slot="workspace-breadcrumb-text"] {
+    font-weight: 700;
+  }
+}
+
+[data-thread-title-chevron] {
+  font-weight: 700;
+}
+
+[data-workspace-area="conversation"] {
+  margin-top: calc(-1 * var(--workspace-topbar-height));
+  background: var(--mac-content) !important;
+}
+
+.messages-timeline-scroll {
+  mask-image: none !important;
+  scroll-padding-top: var(--workspace-topbar-height);
+
+  & > div:first-child {
+    padding-top: calc(var(--workspace-topbar-height) + 24px) !important;
+  }
+}
+
+/* glass groups; the selectors are the ones lens.js looks for */
+[data-slot="sidebar-trigger"],
+[data-panel-layout-controls],
+div:has(> [data-slot="button"][aria-label="Go back"]) {
+  position: relative;
+  isolation: isolate;
+}
+
+[data-slot="sidebar-trigger"]::after {
+  inset: -5px;
+  width: 36px;
+}
+
+/* Issues nests these controls in a shorter wrapper; the glass needs the full bar height everywhere */
+[data-panel-layout-controls] {
+  height: var(--workspace-topbar-height) !important;
+  margin-block: calc((100% - var(--workspace-topbar-height)) / 2);
+}
+
+[data-panel-layout-controls]::before {
+  inset: 8px -4px;
+}
+
+/* System Settings: a 73 by 36 capsule, with two 30 by 28 inset hover areas. */
+div:has(> [data-slot="button"][aria-label="Go back"]) {
+  margin-left: 6px;
+  width: 73px;
+  min-width: 0;
+  flex-shrink: 0;
+  gap: 5px;
+  padding-inline: 4px;
+
+  &::before {
+    inset: -4px 0;
+  }
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 4px calc(50% - 0.25px);
+    background: var(--mac-glass-divider);
+    pointer-events: none;
+  }
+
+  /* The divider belongs to the idle group; an enabled button's hover replaces it. */
+  &:has(> [data-slot="button"]:hover:not(:disabled, [aria-disabled="true"]))::after {
+    opacity: 0;
+  }
+}
+
+[data-slot="button"]:is([aria-label="Go back"], [aria-label="Go forward"]) {
+  width: 30px;
+  height: var(--mac-control-height-large);
+  min-width: 0;
+  padding: 0 !important;
+  flex-shrink: 0;
+
+  &:disabled {
+    opacity: 0.27;
+  }
+
+  & svg {
+    width: 16px;
+    height: 16px;
+    stroke-width: 2.7;
+    translate: -1px 0;
+  }
+
+  /* the app draws an arrow from a head and a shaft */
+  & path {
+    d: path("M16.5 2.8 7.25 12l9.25 9.2");
+  }
+
+  & path[d*="h14"],
+  & path[d*="H5"] {
+    display: none;
+  }
+}
+
+[data-slot="button"][aria-label="Go forward"] svg {
+  rotate: 180deg;
+  translate: 1px 0;
+}
+
+div:has(> div > div > [data-slot="button"][aria-label="Go back"]),
+div:has(> div > [data-slot="button"][aria-label="Go back"]) {
+  overflow: visible !important;
+  /* surrounding labels can give up width without clipping or squeezing the glass */
+  flex-shrink: 1;
+  min-width: 0;
+}
+
+/* ---------- Composer and "Scroll to end" ---------- */
+
+/* The host also wraps attached banners. Only the input surface gets glass. */
+[data-slot="composer-host"]:has([data-chat-composer-main-surface]) {
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+
+/* the app blurs the backdrop once more underneath; that would leave the lens nothing to bend */
+[data-slot="composer-host"]::before,
+[data-slot="composer-shell"]::before,
+[data-scroll-to-end]::before {
+  display: none !important;
+}
+
+[data-slot="composer-context-strip"] {
+  background: transparent !important;
+}
+
+[data-slot="composer-host"]::after,
+[data-chat-composer-main-surface]::after {
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+[data-chat-composer-main-surface],
+[data-chat-composer-surface] {
+  border-radius: var(--mac-radius-composer) !important;
+}
+
+[data-chat-composer-footer] button {
+  border-color: transparent !important;
+
+  &:not([type="submit"]) {
+    --control-icon-color: var(--mac-glass-label) !important;
+  }
+
+  &:is([data-pressed], [data-popup-open]) {
+    background: var(--mac-row-selected) !important;
+  }
+
+  &[type="submit"] {
+    width: 24px;
+    height: var(--mac-control-height);
+    margin: 4px;
+    box-shadow: none !important;
+  }
+}
+
+[data-scroll-to-end] {
+  height: var(--mac-control-height-large) !important;
+  padding-inline: 12px !important;
+  color: var(--mac-label) !important;
 }
 
 /* ---------- Settings ---------- */
@@ -998,16 +1133,6 @@ input[style*="--settings-slider-progress"]::-webkit-slider-thumb {
       transparent 0
     )
     1;
-}
-
-/* Providers: the list beside the inner groups is a card too */
-[data-slot="settings-group"]:has([data-slot="settings-group"])
-  > div:first-child:not(:has([data-slot="settings-group"]), [data-slot]) {
-  background: var(--mac-card) !important;
-  border: 0 !important;
-  border-radius: var(--mac-radius-card);
-  corner-shape: var(--mac-continuous);
-  overflow: hidden;
 }
 
 [data-workspace-area="settings-nav"] {
@@ -1035,16 +1160,17 @@ input[style*="--settings-slider-progress"]::-webkit-slider-thumb {
 }
 
 [data-active-tab] {
+  anchor-scope: --mac-tab-title;
   flex: 1 0 auto !important;
   max-width: none !important;
   min-width: 72px;
-  height: 28px !important;
+  height: var(--mac-control-height-large) !important;
   justify-content: center;
-  padding-inline: 10px 14px !important;
+  padding-inline: 28px !important;
   border-radius: 0 !important;
   background: var(--mac-tab-bar) !important;
   color: var(--mac-label-secondary) !important;
-  font-size: 11px;
+  font-size: var(--mac-font-caption);
 
   &:first-child {
     border-radius: var(--mac-radius-capsule) 0 0 var(--mac-radius-capsule) !important;
@@ -1075,6 +1201,51 @@ input[style*="--settings-slider-progress"]::-webkit-slider-thumb {
   & button {
     border-radius: var(--mac-radius-row);
   }
+
+  /* Reserve the leading edge for Close; center the icon and title as one label. */
+  & > :is(button[aria-pressed], input) {
+    anchor-name: --mac-tab-title;
+    margin-inline-start: 18px;
+    max-width: calc(100% - 18px);
+  }
+
+  /* Browser audio controls occupy the opposite edge without shifting the label. */
+  & > button:not(:first-child, [aria-pressed]) {
+    position: absolute;
+    inset-inline-end: 6px;
+    top: calc(50% - 8px);
+  }
+
+  & > button:first-child {
+    position: absolute;
+    inset-inline-start: 6px;
+    top: calc(50% - 8px);
+    width: 16px;
+    height: 16px;
+
+    /* Anchor the nested icon to the title; keep Close's hit target at the leading edge.
+       Fixed positioning escapes the button's containing block and tracks the title on scroll. */
+    & > span {
+      position: fixed;
+      position-anchor: --mac-tab-title;
+      position-visibility: anchors-visible;
+      inset-inline-start: auto;
+      right: calc(anchor(left) + 6px);
+      top: anchor(center);
+      translate: 0 -50%;
+      display: flex !important;
+      pointer-events: none;
+    }
+
+    & > svg {
+      display: block !important;
+      opacity: 0;
+    }
+  }
+
+  &:is(:hover, :focus-within, [data-active-tab="true"]) > button:first-child > svg {
+    opacity: 0.7;
+  }
 }
 
 [data-active-tab="false"] + [data-active-tab="false"]::after {
@@ -1094,32 +1265,9 @@ input[style*="--settings-slider-progress"]::-webkit-slider-thumb {
   margin-bottom: 8px !important;
 }
 
-/* everything in it is a 28px capsule, like a native toolbar */
 [data-surface-subheader] {
   border-color: var(--mac-separator) !important;
   background: var(--mac-content) !important;
-
-  & [data-slot="toggle-group"],
-  & [data-slot="toggle-group"] > [data-slot="toggle"] {
-    height: 28px;
-    border-radius: var(--mac-radius-capsule) !important;
-  }
-
-  & [data-slot="menu-trigger"]:is([class~="border-input"], [class~="bg-secondary"]) {
-    height: 28px !important;
-    padding-inline: 12px 10px !important;
-    border-radius: var(--mac-radius-capsule) !important;
-  }
-
-  & [data-slot="input-group"] {
-    & input {
-      padding-inline: 12px 6px !important;
-    }
-
-    &:has([data-slot="input-group-addon"]) input {
-      padding-inline-start: 6px !important;
-    }
-  }
 }
 
 /* the icon tile at the start of a row in a list under a heading */
@@ -1134,20 +1282,9 @@ input[style*="--settings-slider-progress"]::-webkit-slider-thumb {
 
 /* ---------- Pull requests, issues, alerts and empty states ---------- */
 
-/* issue rows have no attribute of their own: they are the rows between separators */
 [data-pull-request-stats-key],
 [data-slot="separator"] + div:has(> button:first-child),
 div:has(> button:first-child):has(+ [data-slot="separator"]) {
-  border-radius: var(--mac-radius-row) !important;
-
-  &:hover {
-    background: var(--mac-row-hover) !important;
-  }
-
-  &:has(> [aria-current="true"]) {
-    background: var(--mac-row-selected) !important;
-  }
-
   & span {
     font-family: inherit;
     font-variant-numeric: tabular-nums;
@@ -1212,7 +1349,7 @@ div:has(> button:first-child):is(:hover, :has(> [aria-current="true"])) + [data-
 }
 
 .chat-markdown :is(th, td) {
-  font-size: 13px;
+  font-size: var(--mac-font-body);
 }
 
 [data-inline-code] {
