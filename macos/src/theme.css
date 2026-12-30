@@ -414,6 +414,66 @@ div:has(> [data-slot="button"][aria-label="Go back"])::before {
 
 /* Panel toolbars use the large control size, including segmented controls. */
 [data-surface-subheader] {
+  /* Ordinary actions are quiet; selected toggles and open menus share a neutral fill. */
+  & :is(
+    [data-slot="button"],
+    [data-slot="menu-trigger"],
+    [data-slot="tooltip-trigger"],
+    [data-slot="toggle"],
+    [data-toolbar-control]
+  ):not([data-slot="toggle-group"] *, [data-slot="input-group"] *) {
+    height: var(--mac-control-height-large) !important;
+    min-height: var(--mac-control-height-large) !important;
+    min-width: var(--mac-control-height-large) !important;
+    padding-inline: 6px !important;
+    border-color: transparent !important;
+    border-radius: var(--mac-radius-capsule) !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: var(--mac-label-secondary) !important;
+    --control-icon-color: var(--mac-label-secondary);
+
+    &:hover:not(:disabled, [aria-disabled="true"]) {
+      background: var(--mac-row-hover) !important;
+      color: var(--mac-label) !important;
+    }
+
+    &:is([data-pressed], [aria-pressed="true"], [data-popup-open]) {
+      background: var(--mac-row-selected) !important;
+      color: var(--mac-label) !important;
+      --control-icon-color: var(--mac-label);
+    }
+  }
+
+  /* Editor/script split actions retain separate hit targets inside one capsule. */
+  & [data-slot="group"]:has(> [data-toolbar-control]) {
+    background: var(--mac-control);
+    border-radius: var(--mac-radius-capsule);
+
+    & > [data-slot="separator"] {
+      visibility: hidden;
+    }
+
+    & > [data-toolbar-control] {
+      border-radius: 0 !important;
+
+      /* Menu/tooltip helper nodes may sit before or after the visible controls. */
+      &:not([data-toolbar-control] ~ *) {
+        border-start-start-radius: var(--mac-radius-capsule) !important;
+        border-end-start-radius: var(--mac-radius-capsule) !important;
+      }
+
+      &:not(:has(~ [data-toolbar-control])) {
+        border-start-end-radius: var(--mac-radius-capsule) !important;
+        border-end-end-radius: var(--mac-radius-capsule) !important;
+      }
+
+      &::before {
+        border-radius: inherit !important;
+      }
+    }
+  }
+
   & [data-slot="toggle-group"],
   & [data-slot="toggle-group"] > [data-slot="toggle"] {
     height: var(--mac-control-height-large);
