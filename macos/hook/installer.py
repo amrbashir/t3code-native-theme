@@ -67,7 +67,8 @@ class App:
         self.backup = resources / 't3-hook-backup.json'
         self.loader = resources / 't3-hook.cjs'
         self.hook = resources / 't3-hook-feature.cjs'
-        self.lens = resources / 't3-hook-lens.cjs'
+        # Older installations included a renderer lens; remove it on upgrade or uninstall.
+        self.legacy_lens = resources / 't3-hook-lens.cjs'
 
 
 # ---------- files ----------
@@ -177,9 +178,9 @@ def patch_archive(app, archive, offset, package_json, main):
 
 def write_hook_files(app, main):
     loader = LOADER_TEMPLATE.replace('__MAIN__', json.dumps(main))
-    write_atomically(app.lens, (HERE / 'lens.js').read_bytes())
     write_atomically(app.hook, (HERE / 'hook.cjs').read_bytes())
     write_atomically(app.loader, loader.encode())
+    app.legacy_lens.unlink(missing_ok=True)
 
 
 def install(app):
@@ -221,7 +222,7 @@ def uninstall(app):
         raise InstallError('Archive differs from backup; refusing restoration')
 
     overwrite_bytes(app.archive, offset, original)
-    for path in (app.loader, app.hook, app.lens):
+    for path in (app.loader, app.hook, app.legacy_lens):
         path.unlink(missing_ok=True)
     app.backup.unlink()  # last, so an interrupted uninstall can be run again
     print('Restored original archive SHA256', backup['sha256'])

@@ -4,14 +4,13 @@
  * Runs in Electron's main process, before T3 Code creates its first window.
  *
  * Wraps `BrowserWindow` so T3 Code's windows are transparent with macOS's sidebar material behind
- * them, and loads lens.js into each page. Every step is guarded: if one fails, T3 Code must still start.
+ * them. Every step is guarded: if one fails, T3 Code must still start.
  */
 
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const LENS_FILE = path.join(__dirname, 't3-hook-lens.cjs');
 const TRANSPARENT = '#00000000';
 
 const GLASS_WINDOW_OPTIONS = {
@@ -143,31 +142,16 @@ function clearPageBackground(win) {
     .catch(logError);
 }
 
-/**
- * Adds real-time refraction for the Liquid Glass theme. Harmless with other themes: it only sets
- * `--glass-lens`. Read from disk each time, so reloading the window picks up an edited lens.
- */
-function runLens(win) {
-  if (win.isDestroyed()) return;
-  const source = fs.readFileSync(LENS_FILE, 'utf8');
-  win.webContents
-    .executeJavaScript(`(() => { const module = {};\n${source}\nmodule.exports(); })()`)
-    .catch(logError);
-}
-
 /** Returns whether the window got the sidebar material. */
 function applyGlass(win, app) {
   // without the material, a transparent window would show the desktop
-  const hasMaterial = applySidebarMaterial(win, app);
-  const preparePage = () => {
-    if (hasMaterial) attempt(() => clearPageBackground(win));
-    attempt(() => runLens(win));
-  };
+  if (!applySidebarMaterial(win, app)) return false;
 
-  if (hasMaterial) attempt(() => lockTransparentBackground(win));
+  attempt(() => lockTransparentBackground(win));
+  const preparePage = () => attempt(() => clearPageBackground(win));
   attempt(() => win.webContents.on('dom-ready', preparePage));
   preparePage();
-  return hasMaterial;
+  return true;
 }
 
 function wrapBrowserWindow(electron) {

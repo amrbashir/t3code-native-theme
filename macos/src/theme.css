@@ -113,8 +113,8 @@
   --mac-radius-row: 8px;
   --mac-radius-capsule: 14px;
   /* Apple's continuous corners, for cards (10) and dialogs (26). This shape on a radius 1.25 times
-     larger is the closest match to SwiftUI's rendered corners, so always use the two together. Glass
-     keeps circular corners, as hook/lens.js bends along those. */
+     larger is the closest match to SwiftUI's rendered corners, so always use the two together.
+     Floating glass surfaces use circular corners. */
   --mac-continuous: superellipse(1.4);
   --mac-radius-card: calc(10px * 1.25);
   --mac-radius-dialog: calc(26px * 1.25);
@@ -143,10 +143,8 @@ body {
 /* ---------- Liquid glass ---------- */
 
 /*
- * Every floating surface. --glass-lens is the SVG filter that hook/lens.js sizes to each element;
- * without the hook it is unset and the surface is only blurred. The blurs are measured from
- * NSGlassEffectView: less on small controls. Keep these selectors in step with SURFACES in
- * hook/lens.js.
+ * Every floating surface shares blur, tint and edge lighting. The blurs are measured from
+ * NSGlassEffectView: less on small controls.
  */
 [data-slot="sidebar-trigger"]::after,
 [data-panel-layout-controls]::before,
@@ -175,8 +173,7 @@ div:has(> [data-slot="button"][aria-label="Go back"])::before,
   border: 0 !important;
   border-radius: var(--glass-radius) !important;
   box-shadow: var(--glass-bevel), var(--glass-drop) !important;
-  /* blur first, then bend: native glass is as soft at the rim as in the middle */
-  backdrop-filter: blur(var(--glass-blur)) var(--glass-lens,)
+  backdrop-filter: blur(var(--glass-blur))
     saturate(var(--glass-saturate)) brightness(var(--glass-brightness)) !important;
 }
 
@@ -1027,7 +1024,7 @@ input[style*="--settings-slider-progress"]::-webkit-slider-thumb {
   }
 }
 
-/* glass groups; the selectors are the ones lens.js looks for */
+/* Isolate each toolbar group's glass behind its controls. */
 [data-slot="sidebar-trigger"],
 [data-panel-layout-controls],
 div:has(> [data-slot="button"][aria-label="Go back"]) {
@@ -1135,7 +1132,7 @@ div:has(> div > [data-slot="button"][aria-label="Go back"]) {
   backdrop-filter: none !important;
 }
 
-/* the app blurs the backdrop once more underneath; that would leave the lens nothing to bend */
+/* The glass recipe supplies its own blur; hide the app's extra backdrop. */
 [data-slot="composer-host"]::before,
 [data-slot="composer-shell"]::before,
 [data-scroll-to-end]::before {

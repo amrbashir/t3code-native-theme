@@ -77,7 +77,7 @@ The [`t3code-mica`](windows/windhawk/t3code-mica.wh.cpp) [Windhawk](https://wind
 
 ### Liquid Glass Translucent
 
-The [app patch](macos/hook) changes T3 Code's startup code. It puts Apple's sidebar material behind the window, and makes glass bend what is behind it. Without it, the sidebar has no material and glass is only blurred.
+The [app patch](macos/hook) changes T3 Code's startup code to put Apple's native sidebar material behind the window. Without it, the translucent sidebar has no material. Both Liquid Glass themes use CSS for blur, tint, highlights, and shadows on other surfaces.
 
 The [installer](macos/hook/installer.py) changes the `main` entry inside `app.asar` and adds a few files next to it. It does not modify or re-sign any binary, and it refuses to run while the app is open or if Electron's asar integrity check is enabled.
 
