@@ -692,6 +692,7 @@ div:has(> button:first-child):has(+ [data-slot="separator"]) {
 [data-slot$="-popup"]:not([data-slot="sheet-popup"])::before,
 [data-slot="checkbox"]::before,
 [data-slot="radio"]::before,
+[data-slot="input-group"]::before,
 :is([data-slot="input-control"], [data-slot="textarea-control"]):not(
     [data-slot="sidebar-group"] *
   )::before,
@@ -1053,8 +1054,8 @@ div:has(> [data-slot="button"][aria-label="Go back"]) {
 div:has(> [data-slot="button"][aria-label="Go back"]) {
   margin-left: 6px;
   width: 73px;
-  min-width: 0;
-  flex-shrink: 0;
+  min-width: 61px;
+  flex-shrink: 1;
   gap: 5px;
   padding-inline: 4px;
 
@@ -1079,9 +1080,9 @@ div:has(> [data-slot="button"][aria-label="Go back"]) {
 [data-slot="button"]:is([aria-label="Go back"], [aria-label="Go forward"]) {
   width: 30px;
   height: var(--mac-control-height-large);
-  min-width: 0;
+  min-width: 24px;
   padding: 0 !important;
-  flex-shrink: 0;
+  flex-shrink: 1;
 
   &:disabled {
     opacity: 0.27;
@@ -1115,6 +1116,12 @@ div:has(> div > [data-slot="button"][aria-label="Go back"]) {
   overflow: visible !important;
   /* surrounding labels can give up width without clipping or squeezing the glass */
   flex-shrink: 1;
+  min-width: 0;
+}
+
+/* The brand gives up space before the sidebar's navigation controls. */
+:is(a, [role="link"]):has(+ div > [data-slot="button"][aria-label="Go back"]) {
+  flex-shrink: 2;
   min-width: 0;
 }
 
@@ -1220,13 +1227,13 @@ div:has(> div > [data-slot="button"][aria-label="Go back"]) {
 }
 
 [data-active-tab] {
-  anchor-scope: --mac-tab-title;
   flex: 1 0 auto !important;
   max-width: none !important;
-  min-width: 72px;
+  /* Keep room for separate Close and icon/title targets; overflow scrolls the tab strip. */
+  min-width: 120px;
   height: var(--mac-control-height-large) !important;
   justify-content: center;
-  padding-inline: 28px !important;
+  padding-inline: 48px !important;
   border-radius: 0 !important;
   background: var(--mac-tab-bar) !important;
   color: var(--mac-label-secondary) !important;
@@ -1262,37 +1269,31 @@ div:has(> div > [data-slot="button"][aria-label="Go back"]) {
     border-radius: var(--mac-radius-row);
   }
 
-  /* Reserve the leading edge for Close; center the icon and title as one label. */
-  & > :is(button[aria-pressed], input) {
-    anchor-name: --mac-tab-title;
-    margin-inline-start: 18px;
-    max-width: calc(100% - 18px);
+  /* Center the title between equal gutters, with room for Close, icon and audio. */
+  & > :is(button:last-of-type:not(:first-of-type):not(:has(~ input)), input) {
+    max-width: 100%;
   }
 
   /* Browser audio controls occupy the opposite edge without shifting the label. */
-  & > button:not(:first-child, [aria-pressed]) {
+  & > button:not(:first-of-type):is(:not(:last-of-type), :has(~ input)) {
     position: absolute;
     inset-inline-end: 6px;
     top: calc(50% - 8px);
   }
 
-  & > button:first-child {
+  & > button:first-of-type {
     position: absolute;
     inset-inline-start: 6px;
     top: calc(50% - 8px);
     width: 16px;
     height: 16px;
 
-    /* Anchor the nested icon to the title; keep Close's hit target at the leading edge.
-       Fixed positioning escapes the button's containing block and tracks the title on scroll. */
+    /* The icon stays outside Close's hit target and scrolls with its tab.
+       Ordinary absolute positioning also works in browsers without CSS anchor support. */
     & > span {
-      position: fixed;
-      position-anchor: --mac-tab-title;
-      position-visibility: anchors-visible;
-      inset-inline-start: auto;
-      right: calc(anchor(left) + 6px);
-      top: anchor(center);
-      translate: 0 -50%;
+      position: absolute;
+      left: 24px;
+      top: 2px;
       display: flex !important;
       pointer-events: none;
     }
@@ -1303,7 +1304,7 @@ div:has(> div > [data-slot="button"][aria-label="Go back"]) {
     }
   }
 
-  &:is(:hover, :focus-within, [data-active-tab="true"]) > button:first-child > svg {
+  &:is(:hover, :focus-within, [data-active-tab="true"]) > button:first-of-type > svg {
     opacity: 0.7;
   }
 }
