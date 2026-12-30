@@ -2,7 +2,7 @@
 // @id              t3code-mica
 // @name            T3 Code Mica
 // @description     Gives T3 Code's window a real Windows 11 Mica / Acrylic backdrop
-// @version         1.0
+// @version         1.1
 // @author          amrbashir
 // @include         T3 Code.exe
 // @include         T3 Code (Beta).exe
@@ -20,11 +20,12 @@ no theme can show the Windows 11 backdrop through it.
 This mod fixes that in T3 Code's main (browser) process, without touching any
 file on disk:
 
-It hooks `ReadFile` and, when T3 Code loads its main-process script from
-`resources\app.asar`, rewrites a few bytes in memory (same length, so the
-archive offsets stay valid):
-- the window background color becomes fully transparent;
-- the main window is created with Electron's `backgroundMaterial`.
+T3 Code starts from `boot.cjs`, a tiny script inside `resources\app.asar` that
+only loads the real one. The mod hooks `ReadFile` and, when that script is read,
+swaps it in memory for one that first runs the mod's own JavaScript. That wraps
+Electron's `BrowserWindow`, so the main window and thread popouts:
+- are created with Electron's `backgroundMaterial`;
+- keep a fully transparent background color.
 
 Pair it with a T3 Code theme whose backgrounds are transparent or
 semi-transparent, otherwise the page itself still covers the backdrop.
@@ -50,76 +51,145 @@ while the window is active and turns solid when it loses focus.
 
 #include <algorithm>
 #include <atomic>
-#include <functional>
 #include <string>
 #include <string_view>
 
-const char* g_material;  // Electron backgroundMaterial value
+const wchar_t* g_material;  // Electron backgroundMaterial value
 
-std::atomic<bool> g_scriptPatched{false};
+std::atomic<bool> g_bootPatched{false};
 
 // ---------------------------------------------------------------------------
-// In-memory patch of T3 Code's main-process script
+// JavaScript that runs in T3 Code's main process before its own code
 
-struct Patch {
-    std::string_view find;
-    std::string replace;  // padded with spaces to find.size()
-    const char* label;
-};
+// A function expression; it is called with the material. Every step is guarded:
+// if one fails, T3 Code must still start.
+constexpr std::wstring_view kHookScript = LR"js((material) => {
+  const TRANSPARENT = '#00000000';
 
-static size_t ApplyPatch(char* buf, size_t len, const Patch& p) {
-    if (p.replace.size() > p.find.size()) {
-        Wh_Log(L"patch %S is longer than its target, skipped", p.label);
-        return 0;
+  const attempt = action => {
+    try {
+      return action();
+    } catch (error) {
+      console.error('[t3code-mica]', error);
     }
-    std::string repl = p.replace;
-    repl.append(p.find.size() - repl.size(), ' ');
+  };
 
-    size_t count = 0;
-    char* end = buf + len;
-    std::boyer_moore_horspool_searcher searcher(p.find.begin(), p.find.end());
-    for (char* it = buf;;) {
-        auto [first, last] = searcher(it, end);
-        if (first == end) {
-            break;
+  // T3 Code gives this title bar only to its main window and thread popouts.
+  const isAppWindow = options => options?.titleBarStyle === 'hidden';
+  const withMaterial = options => ({
+    ...options,
+    backgroundColor: TRANSPARENT,
+    backgroundMaterial: material,
+  });
+
+  // T3 Code sets its own background color on every appearance change.
+  const lockTransparentBackground = win => {
+    const setBackgroundColor = win.setBackgroundColor.bind(win);
+    win.setBackgroundColor = () => setBackgroundColor(TRANSPARENT);
+  };
+
+  // Electron creates popouts itself, from the options this handler returns.
+  const addMaterialToPopouts = contents => {
+    const setWindowOpenHandler = contents.setWindowOpenHandler.bind(contents);
+    contents.setWindowOpenHandler = handler =>
+      setWindowOpenHandler(details => {
+        const response = handler(details);
+        const options = response?.overrideBrowserWindowOptions;
+        if (!isAppWindow(options)) return response;
+        return { ...response, overrideBrowserWindowOptions: withMaterial(options) };
+      });
+    contents.on('did-create-window', (popout, { options }) => {
+      if (isAppWindow(options)) attempt(() => lockTransparentBackground(popout));
+    });
+  };
+
+  attempt(() => {
+    // Child processes would inherit it.
+    delete process.env.T3CODE_MICA;
+
+    const electron = require('electron');
+    const BrowserWindow = new Proxy(electron.BrowserWindow, {
+      construct(target, [options, ...rest], newTarget) {
+        const isApp = isAppWindow(options);
+        const win = Reflect.construct(
+          target,
+          [isApp ? withMaterial(options) : options, ...rest],
+          newTarget === BrowserWindow ? target : newTarget,
+        );
+        if (isApp) {
+          attempt(() => lockTransparentBackground(win));
+          attempt(() => addMaterialToPopouts(win.webContents));
         }
-        memcpy(first, repl.data(), repl.size());
-        it = last;
-        count++;
-    }
-    Wh_Log(L"patch %S: %u hit(s)", p.label, (unsigned)count);
-    return count;
+        return win;
+      },
+    });
+
+    const cached = require.cache[require.resolve('electron')];
+    const patched = Object.defineProperties({}, {
+      // Descriptors, not values: Electron's exports are lazy getters.
+      ...Object.getOwnPropertyDescriptors(electron),
+      BrowserWindow: { value: BrowserWindow, enumerable: true },
+    });
+    delete cached.exports;
+    cached.exports = patched;
+  });
+})js";
+
+// ---------------------------------------------------------------------------
+// In-memory patch of T3 Code's entry script
+
+// boot.cjs is about 100 bytes and its size in the archive is fixed, so the hook
+// script itself travels in an environment variable.
+constexpr std::string_view kBootMarker = R"(require("./main.cjs"))";
+constexpr std::string_view kBootPrelude = "eval(process.env.T3CODE_MICA);\n";
+constexpr size_t kMaxBootSize = 4096;
+
+static bool IsBootScript(std::string_view script) {
+    return script.size() <= kMaxBootSize &&
+           script.find(kBootMarker) != std::string_view::npos;
 }
 
-static void PatchMainScript(char* buf, size_t len) {
-    std::string material = std::string("backgroundMaterial: \"") +
-                           g_material + "\",";
-
-    const Patch patches[] = {
-        {
-            // Used for the BrowserWindow backgroundColor, for
-            // setBackgroundColor() on every appearance change, and for the
-            // splash page body. ARGB, fully transparent.
-            R"(return shouldUseDarkColors ? "#000000" : "#ffffff";)",
-            R"(return "#00000000";)",
-            "background-color",
-        },
-        {
-            // A macOS-only spread inside the main window options; reuse its
-            // bytes to request the Windows 11 backdrop material.
-            R"(...environment.platform === "darwin" ? { disableAutoHideCursor: true } : {},)",
-            material,
-            "background-material",
-        },
-    };
-
-    size_t hits = 0;
-    for (const auto& p : patches) {
-        hits += ApplyPatch(buf, len, p);
+// Returns the script with the prelude in front, at its original size, or an
+// empty string if it does not fit. Comment lines are dropped to make room.
+static std::string AddBootPrelude(std::string_view script) {
+    std::string patched(kBootPrelude);
+    for (size_t pos = 0; pos < script.size();) {
+        size_t newline = script.find('\n', pos);
+        size_t end =
+            newline == std::string_view::npos ? script.size() : newline + 1;
+        std::string_view line = script.substr(pos, end - pos);
+        if (line.substr(0, 2) != "//") {
+            patched += line;
+        }
+        pos = end;
     }
-    if (hits) {
-        g_scriptPatched = true;
+    if (patched.size() > script.size()) {
+        return {};
     }
+    patched.resize(script.size(), ' ');
+    return patched;
+}
+
+static void PatchBootScript(char* buf, size_t len) {
+    std::string patched = AddBootPrelude({buf, len});
+    if (patched.empty()) {
+        Wh_Log(L"boot script has no room for the hook, skipped");
+        return;
+    }
+
+    std::wstring script(L"(");
+    script += kHookScript;
+    script += L")('";
+    script += g_material;
+    script += L"')";
+    if (!SetEnvironmentVariableW(L"T3CODE_MICA", script.c_str())) {
+        Wh_Log(L"SetEnvironmentVariable failed: %u", (unsigned)GetLastError());
+        return;
+    }
+
+    memcpy(buf, patched.data(), len);
+    g_bootPatched = true;
+    Wh_Log(L"boot script patched");
 }
 
 static bool IsAppAsarHandle(HANDLE file) {
@@ -152,12 +222,12 @@ BOOL WINAPI ReadFile_Hook(HANDLE hFile,
     BOOL ok = ReadFile_Original(hFile, lpBuffer, nNumberOfBytesToRead,
                                 lpNumberOfBytesRead, lpOverlapped);
 
-    // main.cjs is several MB and read in one go; ignore everything small.
-    if (ok && !g_scriptPatched && lpBuffer && lpNumberOfBytesRead &&
-        *lpNumberOfBytesRead >= (1u << 20) && IsAppAsarHandle(hFile)) {
+    if (ok && !g_bootPatched && lpBuffer && lpNumberOfBytesRead &&
+        IsBootScript({(const char*)lpBuffer, *lpNumberOfBytesRead})) {
         DWORD err = GetLastError();
-        Wh_Log(L"app.asar read of %u bytes", (unsigned)*lpNumberOfBytesRead);
-        PatchMainScript((char*)lpBuffer, *lpNumberOfBytesRead);
+        if (IsAppAsarHandle(hFile)) {
+            PatchBootScript((char*)lpBuffer, *lpNumberOfBytesRead);
+        }
         SetLastError(err);
     }
 
@@ -169,11 +239,11 @@ BOOL WINAPI ReadFile_Hook(HANDLE hFile,
 static void LoadSettings() {
     PCWSTR backdrop = Wh_GetStringSetting(L"backdrop");
     if (wcscmp(backdrop, L"tabbed") == 0) {
-        g_material = "tabbed";
+        g_material = L"tabbed";
     } else if (wcscmp(backdrop, L"acrylic") == 0) {
-        g_material = "acrylic";
+        g_material = L"acrylic";
     } else {
-        g_material = "mica";
+        g_material = L"mica";
     }
     Wh_FreeStringSetting(backdrop);
 }
@@ -197,18 +267,13 @@ BOOL Wh_ModInit() {
     }
 
     LoadSettings();
-    Wh_Log(L"Init, material=%S", g_material);
+    Wh_Log(L"Init, material=%s", g_material);
 
     HMODULE kernelBase = GetModuleHandleW(L"kernelbase.dll");
     Wh_SetFunctionHook((void*)GetProcAddress(kernelBase, "ReadFile"),
                        (void*)ReadFile_Hook, (void**)&ReadFile_Original);
 
-
     return TRUE;
-}
-
-void Wh_ModSettingsChanged() {
-    LoadSettings();
 }
 
 void Wh_ModUninit() {
